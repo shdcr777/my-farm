@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>菜单</title>
+    <link rel="stylesheet" type="text/css" href="/client/easyui/themes/green/easyui.css">
+    <link rel="stylesheet" type="text/css" href="/client/easyui/themes/icon.css">
+    <link rel="stylesheet" type="text/css" href="/client/farm/farm.css">
+    <script type="text/javascript" src="/client/easyui/jquery.min.js"></script>
+    <script type="text/javascript" src="/client/easyui/jquery.easyui.min.js"></script>
+    <style>
+        body { margin: 0; padding: 0; }
+        .topBar {
+            display: flex;
+            align-items: center;
+            height: 60px;
+            padding: 0 10px;
+        }
+        /* 左侧玩家信息 */
+        .playerArea {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 280px;
+        }
+        .playerAvatar {
+            width: 42px; height: 42px;
+            border-radius: 8px;
+            border: 2px solid rgba(255,255,255,0.45);
+            object-fit: cover;
+            flex-shrink: 0;
+        }
+        .playerInfoBlock {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .playerName {
+            font-size: 15px; font-weight: bold;
+            color: #ffdd44;
+            max-width: 100px;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .playerStats {
+            display: flex;
+            gap: 10px;
+            font-size: 13px;
+        }
+        .playerStats .statItem {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+        .playerStats img { width: 17px; height: 17px; }
+        .statGold { color: #ffe082; font-weight: bold; }
+        .statScore { color: #ef9a9a; font-weight: bold; }
+        .statExp { color: #81d4fa; font-weight: bold; }
+
+        /* 右侧导航 */
+        .navArea {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            flex: 1;
+            justify-content: flex-end;
+        }
+        /* 通用图片按钮 */
+        .navImgBtn {
+            display: inline-block;
+            cursor: pointer;
+            transition: all 0.15s;
+            border-radius: 4px;
+            padding: 1px;
+            border: 2px solid transparent;
+            line-height: 0;
+        }
+        .navImgBtn img {
+            height: 34px;
+            display: block;
+            border-radius: 3px;
+        }
+        .navImgBtn:hover {
+            transform: translateY(-1px);
+            border-color: rgba(255,255,255,0.5);
+        }
+        .navImgBtn.active {
+            border-color: #4caf50;
+            box-shadow: 0 0 8px rgba(76,175,80,0.5);
+        }
+        .navImgBtn.disabled {
+            cursor: not-allowed; opacity: 0.5;
+        }
+        .navImgBtn.disabled:hover {
+            transform: none; border-color: transparent;
+        }
+        /* 分隔线 */
+        .navSep {
+            width: 1px;
+            height: 30px;
+            background: rgba(255,255,255,0.2);
+            margin: 0 5px;
+        }
+    </style>
+</head>
+<body class="menuBar">
+    <div class="topBar">
+        <!-- 左侧: 当前玩家信息 -->
+        <div class="playerArea">
+            <img id="playerAvatar" class="playerAvatar" src="/images/unknownUser.png" alt="头像">
+            <div class="playerInfoBlock">
+                <span id="playerName" class="playerName">游客</span>
+                <div class="playerStats">
+                    <span class="statItem statGold">
+                        <img src="/images/gold.png"> <span id="infoGold">--</span>
+                    </span>
+                    <span class="statItem statScore">
+                        <img src="/images/score.png"> <span id="infoScore">--</span>
+                    </span>
+                    <span class="statItem statExp">
+                        <img src="/images/exp.png"> <span id="infoExp">--</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧: 模块导航 -->
+        <div class="navArea">
+            <a href="javascript:void(0)" class="navImgBtn" onclick="openPage('welcome.html', this)" title="首页">
+                <img src="/images/home.png" style="height:30px; margin:2px 0;">
+            </a>
+            <span class="navSep"></span>
+            <a href="javascript:void(0)" class="navImgBtn" onclick="openPage('seed.html', this)" title="种子管理">
+                <img src="/images/seedManager.png">
+            </a>
+            <a href="javascript:void(0)" class="navImgBtn" onclick="openPage('player.html', this)" title="玩家管理">
+                <img src="/images/userManager.png">
+            </a>
+            <a href="javascript:void(0)" class="navImgBtn" onclick="openPage('shop.html', this)" title="商店">
+                <img src="/images/shop.png" style="height:34px; width:34px; object-fit:cover;">
+            </a>
+            <a href="javascript:void(0)" class="navImgBtn" onclick="openPage('farm.html', this)" title="农田">
+                <img src="/images/farmLands.png" style="height:34px; width:34px; object-fit:cover;">
+            </a>
+            <span class="navSep"></span>
+            <a href="javascript:void(0)" class="navImgBtn" onclick="parent.showUserSelect()" title="切换用户">
+                <img src="/images/userSelect.png">
+            </a>
+        </div>
+    </div>
+
+    <script>
+        var curUser = null;
+
+        function setCurUser(p) {
+            curUser = p;
+            $('#playerName').text(p.nickname || '未知用户');
+            $('#infoGold').text(p.gold || 0);
+            $('#infoScore').text(p.score || 0);
+            $('#infoExp').text(p.exp || 0);
+            if (p.headImg) {
+                $('#playerAvatar').attr('src', '/images/headImages/' + p.headImg);
+            }
+            // 通知工作区页面刷新
+            try {
+                var ws = $('#workspaceFrame', parent.document)[0].contentWindow;
+                if (ws) {
+                    ws.postMessage({ type: 'playerChanged', player: p }, '*');
+                }
+            } catch(e) {}
+        }
+
+        function openPage(url, btn) {
+            $('.navImgBtn').not('.disabled').removeClass('active');
+            if (btn) $(btn).addClass('active');
+            $('#workspaceFrame', parent.document)[0].src = url;
+        }
+
+        $(function(){
+            $('.navImgBtn').not('.disabled').first().addClass('active');
+        });
+    </script>
+</body>
+</html>

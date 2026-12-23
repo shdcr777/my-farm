@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>种子管理 - 我的农场</title>
+    <link rel="stylesheet" type="text/css" href="/client/easyui/themes/green/easyui.css">
+    <link rel="stylesheet" type="text/css" href="/client/easyui/themes/icon.css">
+    <link rel="stylesheet" type="text/css" href="/client/easyui/themes/color.css">
+    <link rel="stylesheet" type="text/css" href="/client/farm/farm.css">
+    <link rel="stylesheet" type="text/css" href="/client/farm/imgPosition.css">
+    <script type="text/javascript" src="/client/easyui/jquery.min.js"></script>
+    <script type="text/javascript" src="/client/easyui/jquery.easyui.min.js"></script>
+    <script type="text/javascript" src="/client/easyui/plugins/jquery.edatagrid.js"></script>
+    <script type="text/javascript" src="/client/easyui/locale/easyui-lang-zh_CN.js"></script>
+    <script type="text/javascript" src="/client/farm/helper.js"></script>
+    <style>
+        body { margin: 0; background: #f0f5f0; }
+        .pageTitle {
+            font-size: 17px; font-weight: bold; color: #1b5e20;
+            padding: 9px 16px;
+            background: linear-gradient(180deg, #fff 0%, #e8f5e9 100%);
+            border-bottom: 1px solid #c8e6c9;
+        }
+        .toolbarPanel {
+            padding: 8px 12px;
+            background: linear-gradient(180deg, #e8f5e9 0%, #c8e6c9 100%);
+            border-bottom: 2px solid #4caf50;
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        }
+        .toolbarPanel .label { font-weight: bold; color: #2e7d32; font-size: 13px; }
+        .toolbarPanel .sep { width: 1px; height: 20px; background: #a5d6a7; margin: 0 4px; }
+        .formTable td { padding: 5px 4px; font-size: 13px; color: #333; }
+        .formTable td:first-child { text-align: right; font-weight: bold; color: #555; width: 95px; }
+    </style>
+</head>
+<body class="easyui-layout">
+<div region="north" class="pageTitle">种子清单管理</div>
+<div region="center" style="padding:0;">
+    <table id="grid"></table>
+</div>
+
+<div id="toolbar" class="toolbarPanel">
+    <span class="label">种子名称:</span>
+    <input id="searchName" class="easyui-textbox" style="width:140px">
+    <a href="#" class="easyui-linkbutton" iconCls="icon-search" onclick="doSearch()">查询</a>
+    <span class="sep"></span>
+    <a href="#" class="easyui-linkbutton" iconCls="icon-add" onclick="newRecord()">添加</a>
+    <a href="#" class="easyui-linkbutton" iconCls="icon-edit" onclick="editRecord()">编辑</a>
+    <a href="#" class="easyui-linkbutton" iconCls="icon-remove" onclick="deleteRecord()">删除</a>
+</div>
+
+<!-- 种子编辑弹窗 -->
+<div id="formContainer" class="easyui-dialog" style="width:620px;height:450px;padding:15px 20px" closed="true" buttons="#formButtons">
+    <form id="formEditor" method="post">
+        <input type="hidden" name="originalId" id="originalIdField" value="0">
+        <table class="formTable" cellpadding="5" width="100%">
+            <tr>
+                <td>种子ID:</td>
+                <td><input class="easyui-numberbox" name="id" id="seedIdField" style="width:100%"></td>
+                <td>X季作物:</td>
+                <td><input class="easyui-numberbox" name="season" required="true" style="width:100%"></td>
+            </tr>
+            <tr>
+                <td>种子名称:</td>
+                <td><input class="easyui-textbox" name="seedName" required="true" style="width:100%"></td>
+                <td>种子等级:</td>
+                <td><input class="easyui-numberbox" name="seedLevel" style="width:100%"></td>
+            </tr>
+            <tr>
+                <td>种子类型:</td>
+                <td><input class="easyui-combobox" name="typeId" data-options="url:'/dict/seedType',valueField:'id',textField:'name',editable:false,panelHeight:'auto'" style="width:100%"></td>
+                <td>土地需求:</td>
+                <td><input class="easyui-combobox" name="landRequireId" data-options="url:'/dict/landRequire',valueField:'id',textField:'name',editable:false,panelHeight:'auto'" style="width:100%"></td>
+            </tr>
+            <tr>
+                <td>可获经验:</td>
+                <td><input class="easyui-numberbox" name="exp" style="width:100%"></td>
+                <td>采购价(金币):</td>
+                <td><input class="easyui-numberbox" name="price" style="width:100%"></td>
+            </tr>
+            <tr>
+                <td>果实单价:</td>
+                <td><input class="easyui-numberbox" name="unitPrice" style="width:100%"></td>
+                <td>每季收获(个):</td>
+                <td><input class="easyui-numberbox" name="output" style="width:100%"></td>
+            </tr>
+            <tr>
+                <td>成熟时间(秒):</td>
+                <td><input class="easyui-numberbox" name="matureTime" style="width:100%"></td>
+                <td>每季积分:</td>
+                <td><input class="easyui-numberbox" name="points" style="width:100%"></td>
+            </tr>
+            <tr>
+                <td>提示信息:</td>
+                <td colspan="3"><input class="easyui-textbox" name="tip" data-options="multiline:true" style="height:55px;width:100%"></td>
+            </tr>
+        </table>
+    </form>
+</div>
+<div id="formButtons">
+    <a href="#" class="easyui-linkbutton" iconCls="icon-ok" onclick="saveRecord()">保存</a>
+    <a href="#" class="easyui-linkbutton" iconCls="icon-cancel" onclick="javascript:$('#formContainer').dialog('close')">取消</a>
+</div>
+
+<!-- 成长阶段窗口 -->
+<div id="stageWindow" class="easyui-window" title="编辑成长阶段" data-options="modal:true,closed:true,iconCls:'icon-edit'" style="width:960px;height:500px;padding:5px;">
+    <table id="stageGrid"></table>
+    <div id="stageToolbar" style="padding:5px;">
+        <a href="javascript:void(0)" class="easyui-linkbutton" iconCls="icon-add" onclick="addStageRow()">添加阶段</a>
+        <a href="javascript:void(0)" class="easyui-linkbutton" iconCls="icon-save" onclick="saveAllStages()">一键保存全部</a>
+        <a href="javascript:void(0)" class="easyui-linkbutton" iconCls="icon-remove" onclick="deleteSelectedStage()">删除当前行</a>
+    </div>
+</div>
+
+<!-- 图片定位编辑器 -->
+<div id="positionDialog" class="easyui-dialog" title="图片定位编辑器" style="width:340px;height:500px;padding:10px" closed="true" buttons="#posButtons">
+    <div style="margin-bottom:8px;">
+        <span style="font-size:12px;color:#555;">选择图片:</span>
+        <select id="posImgSelector" onchange="switchPosImage()" style="padding:3px;border-radius:3px;border:1px solid #ccc;">
+            <option value="basic/0">种子阶段 (basic/0.png)</option>
+        </select>
+    </div>
+    <div style="text-align:center;color:#666;margin-bottom:4px;font-size:11px;">拖动图片调整位置，拖拽边缘调整大小</div>
+    <div id="posDisplay" class="tools-imagePositioner-display">
+        <img id="posImg" src="/images/crops/basic/0.png" style="position:absolute; width:60px; height:80px; left:80px; top:40px; cursor:move;">
+    </div>
+    <div style="margin-top:8px; font-size:12px; color:#555;">
+        <div>宽: <span id="posWVal">60</span> px &nbsp; 高: <span id="posHVal">80</span> px</div>
+        <div>X偏移: <span id="posXVal">80</span> px &nbsp; Y偏移: <span id="posYVal">40</span> px</div>
+    </div>
+</div>
+<div id="posButtons">
+    <a href="javascript:void(0)" class="easyui-linkbutton" iconCls="icon-ok" onclick="gainPosition()">确定</a>
+    <a href="javascript:void(0)" class="easyui-linkbutton" iconCls="icon-cancel" onclick="javascript:$('#positionDialog').dialog('close')">取消</a>
+</div>
+
+<script type="text/javascript">
+    var grid;
+    var stageGrid;
+    var currentSeedId = null;
+    var currentStageIndex = null;
+
+    // 字典缓存
+    var dictSeedType = [];
+    var dictLandRequire = [];
+    var dictCropStatus = [];
+
+    function loadDicts(callback) {
+        var loaded = 0;
+        function check() { loaded++; if (loaded == 3 && callback) callback(); }
+        $.ajax({ type:'GET', url:'/dict/seedType', success:function(d){ dictSeedType = d; check(); }, dataType:'json' });
+        $.ajax({ type:'GET', url:'/dict/landRequire', success:function(d){ dictLandRequire = d; check(); }, dataType:'json' });
+        $.ajax({ type:'GET', url:'/dict/cropStatus', success:function(d){ dictCropStatus = d; check(); }, dataType:'json' });
+    }
+    function getDictName(list, id) {
+        if (!id) return '';
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].id == id) return list[i].name;
+        }
+        return id;
+    }
+
+    // 主种子列表
+    $(function(){
+        loadDicts(function(){ initGrid(); });
+    });
+
+    function initGrid() {
+        grid = $('#grid').datagrid({
+            url: '/seed/list',
+            method: 'POST',
+            toolbar: '#toolbar',
+            pagination: true,
+            pageSize: 10,
+            pageList: [5, 10, 15, 20],
+            rownumbers: true,
+            singleSelect: true,
+            remoteSort: true,
+            fit: true,
+            idField: 'id',
+            columns: [[
+                {field:'id', title:'ID', width:40, align:'center', sortable:true},
+                {field:'seedName', title:'种子名称', width:90, align:'center', sortable:true},
+                {field:'season', title:'X季作物', width:65, align:'center',
+                    formatter: function(v){ return v ? v + '季' : ''; }
+                },
+                {field:'seedLevel', title:'种子等级', width:65, align:'center',
+                    formatter: function(v){ return v ? 'Lv.' + v : ''; }
+                },
+                {field:'typeId', title:'种子类型', width:70, align:'center',
+                    formatter: function(v){ return getDictName(dictSeedType, v); }
+                },
+                {field:'landRequireId', title:'土地需求', width:70, align:'center',
+                    formatter: function(v){ return getDictName(dictLandRequire, v); }
+                },
+                {field:'matureTime', title:'成熟时长', width:75, align:'center',
+                    formatter: function(v){ return v ? v + '秒' : ''; }
+                },
+                {field:'price', title:'采购价', width:60, align:'center'},
+                {field:'unitPrice', title:'果实单价', width:70, align:'center',
+                    formatter: function(v){ return v ? v + '金币' : ''; }
+                },
+                {field:'points', title:'可获积分', width:65, align:'center',
+                    formatter: function(v){ return v ? v + '分' : ''; }
+                },
+                {field:'action', title:'成长阶段', width:90, align:'center',
+                    formatter: function(val, row){
+                        return '<a href="javascript:void(0)" class="op-linkbutton" style="background:#4caf50;color:#fff;padding:3px 8px;border-radius:4px;text-decoration:none;font-size:12px;" onclick="openStageWindow(' + row.id + ')">成长阶段</a>';
+                    }
+                }
+            ]]
+        });
+    }
+
+    function doSearch(){
+        grid.datagrid('load', { seedName: $('#searchName').textbox('getValue') });
+    }
+
+    // 种子CRUD
+    function newRecord() {
+        $('#formContainer').dialog('open').dialog('center').dialog('setTitle', '添加种子');
+        $('#formEditor').form('clear');
+        $('#seedIdField').numberbox('setValue', 0);
+        $('#seedIdField').numberbox('readonly', false);
+        $('#originalIdField').val(0);
+    }
+
+    function editRecord() {
+        var row = grid.datagrid('getSelected');
+        if (row) {
+            $('#formContainer').dialog('open').dialog('center').dialog('setTitle', '编辑种子');
+            $('#formEditor').form('load', row);
+            $('#seedIdField').numberbox('readonly', false);
+            $('#originalIdField').val(row.id);
+        } else {
+            $.messager.show({ title: "消息", msg: "请先选择一行数据，然后再尝试点击操作按钮！" });
+        }
+    }
+
+    function saveRecord() {
+        $('#formEditor').form('submit', {
+            url: '/seed/save',
+            onSubmit: function() { return $(this).form('validate'); },
+            success: function(result) {
+                var result = eval('(' + result + ')');
+                if (result.code == 0) {
+                    $('#formContainer').dialog('close');
+                    grid.datagrid('reload');
+                }
+                $.messager.show({ title: "消息", msg: result.msg });
+            }
+        });
+    }
+
+    function deleteRecord() {
+        var row = grid.datagrid('getSelected');
+        if (!row) { $.messager.show({ title: "消息", msg: "请先选择一行数据！" }); return; }
+        $.messager.confirm('确认', '是否删除"' + row.seedName + '"？', function(r){
+            if (r) {
+                $.ajax({
+                    type: 'POST', url: '/seed/delete', data: {id: row.id},
+                    success: function(res) { if (res.code == 0) grid.datagrid('reload'); $.messager.show({title:'消息', msg:res.msg}); },
+                    dataType: 'json'
+                });
+            }
+        });
+    }
+
+    // ============ 成长阶段管理 ============
+    function openStageWindow(seedId) {
+        currentSeedId = seedId;
+        $('#stageWindow').window('open').window('center').window('setTitle', '编辑成长阶段 - 种子ID: ' + seedId);
+
+        if (stageGrid) {
+            try { stageGrid.edatagrid('destroy'); } catch(e) {}
+            $('#stageGrid').empty();
+        }
+
+        stageGrid = $('#stageGrid').edatagrid({
+            url: '/seedStage/list',
+            queryParams: { seedId: seedId },
+            method: 'POST',
+            toolbar: '#stageToolbar',
+            singleSelect: true,
+            fit: true,
+            idField: 'id',
+            columns: [[
+                {field:'stage', title:'阶段序号', width:60, align:'center', editor:'numberbox'},
+                {field:'title', title:'阶段标题', width:90, editor:'textbox'},
+                {field:'growTime', title:'生长时间(秒)', width:85, align:'center', editor:'numberbox'},
+                {field:'statusId', title:'作物状态', width:85, align:'center',
+                    editor:{ type:'combobox', options:{ valueField:'id', textField:'name', data: dictCropStatus, editable:false, panelHeight:'auto' }},
+                    formatter: function(v){ return getDictName(dictCropStatus, v); }
+                },
+                {field:'bugRatio', title:'虫害概率', width:75, align:'center',
+                    editor:{ type:'numberbox', options:{ precision:2, min:0, max:1 }},
+                    formatter: function(v){ return v != null ? (v*100).toFixed(0) + '%' : '0%'; }
+                },
+                {field:'width', title:'图片宽', width:55, align:'center', editor:'numberbox'},
+                {field:'height', title:'图片高', width:55, align:'center', editor:'numberbox'},
+                {field:'offsetX', title:'X偏移', width:50, align:'center', editor:'numberbox'},
+                {field:'offsetY', title:'Y偏移', width:50, align:'center', editor:'numberbox'},
+                {field:'action', title:'图片定位', width:80, align:'center',
+                    formatter: function(val, row, index){
+                        return '<a href="javascript:void(0)" class="op-linkbutton" style="background:#ff9800;color:#fff;padding:2px 6px;border-radius:3px;text-decoration:none;font-size:11px;" onclick="openPositioner(' + index + ')">编辑位置</a>';
+                    }
+                }
+            ]]
+        });
+    }
+
+    function addStageRow() {
+        if (stageGrid) stageGrid.edatagrid('addRow');
+    }
+
+    function saveAllStages() {
+        if (!stageGrid) return;
+        // 先结束正在编辑的行
+        try { stageGrid.edatagrid('saveRow'); } catch(e) {}
+        var rows = stageGrid.edatagrid('getRows');
+        // 去除空行
+        var validRows = [];
+        $.each(rows, function(i, r) {
+            if (r.stage || r.title || r.statusId) validRows.push(r);
+        });
+        if (validRows.length === 0) {
+            $.messager.show({ title: '提示', msg: '没有可保存的阶段数据' });
+            return;
+        }
+        $.messager.progress({ title: '请等待', msg: '正在保存...' });
+        $.ajax({
+            type: 'POST',
+            url: '/seedStage/saveAll?seedId=' + currentSeedId,
+            contentType: 'application/json',
+            data: JSON.stringify(validRows),
+            dataType: 'json',
+            success: function(res) {
+                $.messager.progress('close');
+                if (res.code == 0) {
+                    $.messager.show({ title: '成功', msg: res.msg });
+                    // 重新加载
+                    openStageWindow(currentSeedId);
+                } else {
+                    $.messager.alert('保存失败', res.msg);
+                }
+            },
+            error: function() {
+                $.messager.progress('close');
+                $.messager.alert('错误', '网络请求失败');
+            }
+        });
+    }
+
+    function deleteSelectedStage() {
+        if (!stageGrid) return;
+        var row = stageGrid.edatagrid('getSelected');
+        if (!row) {
+            $.messager.show({ title: '提示', msg: '请先选择一行' });
+            return;
+        }
+        if (row.id) {
+            // 已有id的记录直接删
+            $.ajax({
+                type: 'POST', url: '/seedStage/delete', data: {id: row.id},
+                success: function(res) {
+                    if (res.code == 0) openStageWindow(currentSeedId);
+                    $.messager.show({title:'消息', msg:res.msg});
+                },
+                dataType: 'json'
+            });
+        } else {
+            stageGrid.edatagrid('deleteRow', stageGrid.edatagrid('getRowIndex', row));
+        }
+    }
+
+    // ============ 图片定位编辑器 ============
+    var posDraggableInited = false;
+
+    // 根据种子ID构建可选图片列表
+    function buildImageSelector(seedId) {
+        var sel = $('#posImgSelector');
+        sel.empty();
+        // 公用的两张
+        sel.append('<option value="basic/0">种子阶段 (basic/0.png)</option>');
+        // 作物专属图 — crops/{seedId}/1~6.png
+        for (var i = 1; i <= 6; i++) {
+            sel.append('<option value="' + seedId + '/' + i + '">生长图 ' + i + ' (' + seedId + '/' + i + '.png)</option>');
+        }
+        sel.append('<option value="basic/9">枯草期 (basic/9.png)</option>');
+    }
+
+    function switchPosImage() {
+        var path = $('#posImgSelector').val();
+        $('#posImg').attr('src', '/images/crops/' + path + '.png');
+        updatePosDisplay();
+    }
+
+    function openPositioner(index) {
+        currentStageIndex = index;
+
+        var row = stageGrid.datagrid('getRows')[index];
+        if (!row) return;
+
+        // 确保该行进入编辑模式
+        var edW = stageGrid.datagrid('getEditor', {index: index, field: 'width'});
+        if (!edW) {
+            stageGrid.datagrid('beginEdit', index);
+        }
+
+        // 从编辑器读取当前作物状态（而非旧行数据）
+        var statusEditor = stageGrid.datagrid('getEditor', {index: index, field: 'statusId'});
+        var statusId = statusEditor ? $(statusEditor.target).combobox('getValue') : row.statusId;
+
+        // 建立状态→图片的映射
+        var statusImgMap = {
+            1: 'basic/0',              // 种子阶段
+            2: currentSeedId + '/1',   // 生长阶段
+            3: currentSeedId + '/3',   // 成熟阶段
+            4: 'basic/9'              // 枯草期
+        };
+        var defaultImg = statusImgMap[statusId] || (currentSeedId + '/1');
+
+        // 构建选择器并选中默认图
+        buildImageSelector(currentSeedId);
+        $('#posImgSelector').val(defaultImg);
+
+        // 重新获取编辑器
+        edW = stageGrid.datagrid('getEditor', {index: index, field: 'width'});
+        var edH = stageGrid.datagrid('getEditor', {index: index, field: 'height'});
+        var edX = stageGrid.datagrid('getEditor', {index: index, field: 'offsetX'});
+        var edY = stageGrid.datagrid('getEditor', {index: index, field: 'offsetY'});
+
+        // 读取当前编辑器中的宽高偏移
+        var w = edW ? parseInt($(edW.target).val()) || 60 : (row.width || 60);
+        var h = 80, x = 80, y = 40;
+        if (edH) h = parseInt($(edH.target).val()) || 80;
+        if (edX) x = parseInt($(edX.target).val()) || 80;
+        if (edY) y = parseInt($(edY.target).val()) || 40;
+
+        $('#posImg').attr('src', '/images/crops/' + defaultImg + '.png');
+        $('#posImg').css({ 'left': x + 'px', 'top': y + 'px', 'width': w + 'px', 'height': h + 'px' });
+
+        // 初始化拖拽
+        if (!posDraggableInited) {
+            $('#posImg').draggable({ onDrag: function() { updatePosDisplay(); } });
+            $('#posImg').resizable({ onResize: function() { updatePosDisplay(); } });
+            posDraggableInited = true;
+        }
+
+        updatePosDisplay();
+        $('#positionDialog').dialog('open').dialog('center');
+    }
+
+    function updatePosDisplay() {
+        var img = $('#posImg');
+        $('#posWVal').text(Math.round(img.width()));
+        $('#posHVal').text(Math.round(img.height()));
+        $('#posXVal').text(Math.round(img.position().left));
+        $('#posYVal').text(Math.round(img.position().top));
+    }
+
+    function gainPosition() {
+        var img = $('#posImg');
+        var w = Math.round(img.width());
+        var h = Math.round(img.height());
+        var x = Math.round(img.position().left);
+        var y = Math.round(img.position().top);
+
+        var idx = currentStageIndex;
+        var edW = stageGrid.datagrid('getEditor', {index: idx, field: 'width'});
+        if (!edW) { $.messager.alert('提示', '编辑器状态异常，请重新点击编辑位置'); return; }
+
+        $(edW.target).numberbox('setValue', w);
+        $(stageGrid.datagrid('getEditor', {index: idx, field: 'height'}).target).numberbox('setValue', h);
+        $(stageGrid.datagrid('getEditor', {index: idx, field: 'offsetX'}).target).numberbox('setValue', x);
+        $(stageGrid.datagrid('getEditor', {index: idx, field: 'offsetY'}).target).numberbox('setValue', y);
+
+        $('#positionDialog').dialog('close');
+        $.messager.show({ title: "消息", msg: "位置已更新！请点击保存阶段按钮保存。" });
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>玩家管理 - 我的农场</title>
+    <link rel="stylesheet" type="text/css" href="/client/easyui/themes/green/easyui.css">
+    <link rel="stylesheet" type="text/css" href="/client/easyui/themes/icon.css">
+    <link rel="stylesheet" type="text/css" href="/client/easyui/themes/color.css">
+    <link rel="stylesheet" type="text/css" href="/client/farm/farm.css">
+    <script type="text/javascript" src="/client/easyui/jquery.min.js"></script>
+    <script type="text/javascript" src="/client/easyui/jquery.easyui.min.js"></script>
+    <script type="text/javascript" src="/client/easyui/plugins/jquery.edatagrid.js"></script>
+    <script type="text/javascript" src="/client/easyui/locale/easyui-lang-zh_CN.js"></script>
+    <script type="text/javascript" src="/client/farm/helper.js"></script>
+    <style>
+        body { margin: 0; background: #f0f5f0; }
+        .pageTitle {
+            font-size: 17px; font-weight: bold; color: #1b5e20;
+            padding: 9px 16px;
+            background: linear-gradient(180deg, #fff 0%, #e8f5e9 100%);
+            border-bottom: 1px solid #c8e6c9;
+        }
+        .toolbarPanel {
+            padding: 8px 12px;
+            background: linear-gradient(180deg, #e8f5e9 0%, #c8e6c9 100%);
+            border-bottom: 2px solid #4caf50;
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        }
+        .toolbarPanel .label { font-weight: bold; color: #2e7d32; font-size: 13px; }
+        .toolbarPanel .sep { width: 1px; height: 20px; background: #a5d6a7; margin: 0 4px; }
+        .formTable td { padding: 6px 4px; font-size: 13px; color: #333; }
+        .formTable td:first-child { text-align: right; font-weight: bold; color: #555; width: 80px; }
+        .avatarUpload {
+            display: flex; align-items: center; gap: 10px;
+        }
+        .avatarUpload img {
+            width: 60px; height: 60px; border-radius: 8px;
+            border: 2px solid #ccc; object-fit: cover;
+        }
+        .avatarUpload .uploadBtn {
+            display: inline-block;
+            padding: 4px 12px;
+            background: #4caf50;
+            color: #fff;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .avatarUpload .uploadBtn:hover { background: #388e3c; }
+    </style>
+</head>
+<body class="easyui-layout">
+<div region="north" class="pageTitle">玩家数据管理</div>
+<div region="center" style="padding:0;">
+    <table id="grid"></table>
+</div>
+
+<!-- 工具栏 -->
+<div id="toolbar" class="toolbarPanel">
+    <span class="label">昵称:</span>
+    <input id="searchNickname" class="easyui-textbox" style="width:140px">
+    <a href="#" class="easyui-linkbutton" iconCls="icon-search" onclick="doSearch()">查询</a>
+    <span class="sep"></span>
+    <a href="#" class="easyui-linkbutton" iconCls="icon-add" onclick="newRecord()">添加</a>
+    <a href="#" class="easyui-linkbutton" iconCls="icon-edit" onclick="editRecord()">编辑</a>
+    <a href="#" class="easyui-linkbutton" iconCls="icon-remove" onclick="deleteRecord()">删除</a>
+</div>
+
+<!-- 玩家编辑弹窗 -->
+<div id="formContainer" class="easyui-dialog" style="width:460px;height:370px;padding:15px 20px" closed="true" buttons="#formButtons">
+    <form id="formEditor" method="post">
+        <input type="hidden" name="id" value="0">
+        <table class="formTable" cellpadding="5" width="100%">
+            <tr>
+                <td>昵称:</td>
+                <td><input class="easyui-textbox" name="nickname" required="true" style="width:100%"></td>
+            </tr>
+            <tr>
+                <td>金币:</td>
+                <td><input class="easyui-numberbox" name="gold" required="true" value="100" style="width:100%"></td>
+            </tr>
+            <tr>
+                <td>积分:</td>
+                <td><input class="easyui-numberbox" name="score" required="true" value="0" style="width:100%"></td>
+            </tr>
+            <tr>
+                <td>经验值:</td>
+                <td><input class="easyui-numberbox" name="exp" required="true" value="0" style="width:100%"></td>
+            </tr>
+            <tr>
+                <td>头像:</td>
+                <td>
+                    <input type="hidden" name="headImg" id="headImgField" value="none.png">
+                    <div class="avatarUpload">
+                        <img id="avatarPreview" src="/images/headImages/none.png" alt="头像预览">
+                        <div>
+                            <input id="fileUpload" type="file" accept="image/*" style="display:none;" onchange="uploadAvatar()">
+                            <a href="javascript:void(0)" class="uploadBtn" onclick="$('#fileUpload').click()">选择图片</a>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        </table>
+    </form>
+</div>
+<div id="formButtons">
+    <a href="#" class="easyui-linkbutton" iconCls="icon-ok" onclick="saveRecord()">保存</a>
+    <a href="#" class="easyui-linkbutton" iconCls="icon-cancel" onclick="javascript:$('#formContainer').dialog('close')">取消</a>
+</div>
+
+<script type="text/javascript">
+    var grid;
+    $(function(){
+        grid = $('#grid').datagrid({
+            url: '/player/list',
+            method: 'POST',
+            toolbar: '#toolbar',
+            pagination: true,
+            pageSize: 10,
+            pageList: [5, 10, 15, 20],
+            rownumbers: true,
+            singleSelect: true,
+            remoteSort: true,
+            fit: true,
+            idField: 'id',
+            columns: [[
+                {field:'id', title:'ID', width:35, align:'center', sortable:true},
+                {field:'headImg', title:'头像', width:70, align:'center',
+                    formatter: function(value){
+                        if (!value) value = 'none.png';
+                        return '<img src="/images/headImages/' + value + '" height="38px" style="border-radius:5px;" alt="">';
+                    }
+                },
+                {field:'nickname', title:'昵称', width:110, align:'center', sortable:true},
+                {field:'gold', title:'金币', width:70, align:'center',
+                    styler: function(v){ return 'color:#e6a817;font-weight:bold;'; }
+                },
+                {field:'score', title:'积分', width:70, align:'center',
+                    styler: function(v){ return 'color:#e53935;font-weight:bold;'; }
+                },
+                {field:'exp', title:'经验值', width:70, align:'center',
+                    styler: function(v){ return 'color:#1565c0;font-weight:bold;'; }
+                }
+            ]]
+        });
+    });
+
+    function doSearch(){
+        grid.datagrid('load', { nickname: $('#searchNickname').textbox('getValue') });
+    }
+
+    // ============ 弹窗CRUD ============
+    function newRecord() {
+        $('#formContainer').dialog('open').dialog('center').dialog('setTitle', '添加玩家');
+        $('#formEditor').form('clear');
+        $('#formEditor').find("input[name='id']").val(0);
+        $('#headImgField').val('none.png');
+        $('#avatarPreview').attr('src', '/images/headImages/none.png');
+    }
+
+    function editRecord() {
+        var row = grid.datagrid('getSelected');
+        if (row) {
+            $('#formContainer').dialog('open').dialog('center').dialog('setTitle', '编辑玩家');
+            $('#formEditor').form('load', {
+                id: row.id,
+                nickname: row.nickname,
+                gold: row.gold,
+                score: row.score,
+                exp: row.exp
+            });
+            $('#headImgField').val(row.headImg || 'none.png');
+            $('#avatarPreview').attr('src', '/images/headImages/' + (row.headImg || 'none.png'));
+        } else {
+            $.messager.show({ title: "消息", msg: "请先选择一行数据，然后再尝试点击操作按钮！" });
+        }
+    }
+
+    function saveRecord() {
+        $('#formEditor').form('submit', {
+            url: '/player/save',
+            onSubmit: function(param) { return $(this).form('validate'); },
+            success: function(result) {
+                var result = eval('(' + result + ')');
+                if (result.code == 0) {
+                    $('#formContainer').dialog('close');
+                    grid.datagrid('reload');
+                }
+                $.messager.show({ title: "消息", msg: result.msg });
+            }
+        });
+    }
+
+    function deleteRecord() {
+        var row = grid.datagrid('getSelected');
+        if (!row) {
+            $.messager.show({ title: "消息", msg: "请先选择一行数据！" });
+            return;
+        }
+        $.messager.confirm('确认', '是否删除玩家"' + row.nickname + '"？', function(r){
+            if (r) {
+                $.ajax({
+                    type: 'POST',
+                    url: '/player/delete',
+                    data: {id: row.id},
+                    success: function(res) {
+                        if (res.code == 0) grid.datagrid('reload');
+                        $.messager.show({title:'消息', msg:res.msg});
+                    },
+                    dataType: 'json'
+                });
+            }
+        });
+    }
+
+    // ============ 头像上传 ============
+    function uploadAvatar() {
+        var fileInput = $('#fileUpload')[0];
+        if (!fileInput.files || fileInput.files.length == 0) return;
+
+        var formData = new FormData();
+        formData.append('filePathName', fileInput.files[0]);
+
+        $.ajax({
+            url: '/file/saveHeadImg',
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            dataType: 'json',
+            success: function(result) {
+                if (result.code == 0) {
+                    // result.msg 是服务器返回的图片路径，如 "farm/images/headImages/xxx.png"
+                    var path = result.msg;
+                    // 提取文件名
+                    var fileName = path.substring(path.lastIndexOf('/') + 1);
+                    $('#headImgField').val(fileName);
+                    $('#avatarPreview').attr('src', '/images/headImages/' + fileName);
+                    $.messager.show({ title: "消息", msg: "头像上传成功！" });
+                } else {
+                    $.messager.alert('错误', result.msg);
+                }
+            },
+            error: function() {
+                $.messager.alert('错误', '上传失败，请重试');
+            }
+        });
+    }
+</script>
+</body>
+</html>

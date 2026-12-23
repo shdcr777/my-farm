@@ -1,0 +1,218 @@
+body {
+	font-family: "Microsoft YaHei";
+    margin: 10px;
+    background:url(../../images/background.png);
+    background-size:100% auto;
+    background-repeat:no-repeat;
+}
+
+.op-linkbutton{
+	  position: relative;
+	  display: inline-block;
+	  top: 0px;
+	  padding: 0 3px;
+	  height: 24px;
+	  line-height: 24px;
+	  cursor: pointer;
+	  -moz-border-radius: 5px 5px 5px 5px;
+	  -webkit-border-radius: 5px 5px 5px 5px;
+	  border-radius: 5px 5px 5px 5px;
+	  text-decoration: none;	
+}
+
+.lands{
+	position:absolute;
+	width:600px;
+	height:500px;	
+}
+
+.hide{
+	display:none;
+}
+
+.land1 {
+	
+	font-family: "Microsoft YaHei";
+    margin: 0px;
+    background:url(../../images/land.png);
+    width:200px;
+    height:100px;   
+    background-size:200px 100px;
+    background-repeat:no-repeat; 
+}
+
+.land2 {
+	
+	font-family: "Microsoft YaHei";
+    margin: 0px;
+    background:url(../../images/landBlack.png);
+    width:200px;
+    height:100px;   
+    background-size:200px 100px;
+    background-repeat:no-repeat; 
+}
+
+.land3 {
+	
+	font-family: "Microsoft YaHei";
+    margin: 0px;
+    background:url(../../images/landRed.png);
+    width:200px;
+    height:100px;   
+    background-size:200px 100px;
+    background-repeat:no-repeat; 
+}
+
+.land4 {
+	
+	font-family: "Microsoft YaHei";
+    margin: 0px;
+    background:url(../../images/landGold.png);
+    width:200px;
+    height:100px;   
+    background-size:200px 100px;
+    background-repeat:no-repeat; 
+}
+
+.dropShadow{
+	
+}
+
+.seedStorageFrame{
+	width:200px;
+	height:340px;
+	border:0px solid #FFFFFF;
+	padding:0px 2px 0px 1px;	
+	position:relative;
+	float:left;
+	overflow:hidden; 
+}
+
+.seedStorageFrameBackground{	
+	background:url(../../images/seedStorageFrame.png);
+	background-repeat:no-repeat; 
+}
+
+.seedStorageFrameText{
+	top:10px;
+	left:20px;
+	width:170px;
+	height:200px;
+	border:0px solid #FFFFFF;
+	position:absolute;
+	overflow:hidden;	 
+}
+
+.seedStoreBuyButton{
+	font-family: "Microsoft YaHei";
+	position:absolute;
+	color:#0a6f08;	
+	top:310px;
+	left:50px;
+	width:100px;
+	height:32px;
+	line-height:28px;
+	border-radius:10px;
+}
+
+.greenLine{
+	background-image:url(../../images/greenLine.png);
+    background-size:100% 100%;
+    background-repeat:repeat-x;            
+}
+
+#userSelectImage{
+	
+}
+
+#userSelectDesc{
+	font-family: "Microsoft YaHei";	
+}
+
+#userSelectDropItem *{
+	vertical-align:bottom;
+}
+
+.headinfoNickname{
+	font-family: "Microsoft YaHei";	
+	font-size:23px;
+	color:yellow;	
+}
+
+.headinfoExp{
+	font-family: "Microsoft YaHei";	
+	font-size:12px;
+	color:#89f3fc;
+}
+
+.headinfoCoins{
+	font-family: "Microsoft YaHei";	
+	font-size:12px;
+	color:#fbfc89;
+}
+
+.headinfoScore{
+	font-family: "Microsoft YaHei";	
+	font-size:12px;
+	color:#fc8989;
+}
+
+.menuBar{
+	background-image:url(../../images/topbar.png);
+    background-size:25% 60px;
+    background-repeat:repeat-x;            
+}
+
+.shadow{
+	-moz-box-shadow:2px 2px 5px #333333;
+	-webkit-box-shadow:2px 2px 5px #333333;
+	box-shadow:2px 2px 5px #333333;
+}
+
+.stroke{
+    -webkit-text-stroke:1px #756406;	
+}
+
+.textShadow{
+	-moz-text-shadow:2px 2px 5px #333333;
+	-webkit-text-shadow:2px 2px 5px #333333;
+	text-shadow:2px 2px 5px #333333;
+}
+
+.roundCorner10{
+	border-radius:10px;
+}
+
+.glass{
+	background-image:url(../../images/glass.png);        	
+    background-size:100% 100%;
+    background-repeat:no-repeat;  
+}
+
+.scoreBar{
+	background-image:url(../../images/scoreBar.png);        	
+    background-size:110% 110%;
+    background-repeat:no-repeat;  
+}
+
+.cornerCounter{
+	position:absolute;
+	width:24px;
+	height:24px;	
+	line-height:24px;
+	font-family: "Microsoft YaHei";	
+	font-size:12px;
+	color:yellow;
+	background:red;
+	border-radius:15px;
+}
+
+.icon-seed{
+	background:url('../../images/icons/seed.png') no-repeat center center;
+	background-size:18px 18px;
+}
+
+.icon-user{
+	background:url('../../images/icons/user.png') no-repeat center center;
+	background-size:18px 18px;
+}

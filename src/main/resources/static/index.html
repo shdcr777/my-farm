@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>我的农场</title>
+    <link rel="stylesheet" type="text/css" href="/client/easyui/themes/green/easyui.css">
+    <link rel="stylesheet" type="text/css" href="/client/easyui/themes/icon.css">
+    <link rel="stylesheet" type="text/css" href="/client/farm/farm.css">
+    <script type="text/javascript" src="/client/easyui/jquery.min.js"></script>
+    <script type="text/javascript" src="/client/easyui/jquery.easyui.min.js"></script>
+    <script type="text/javascript" src="/client/easyui/locale/easyui-lang-zh_CN.js"></script>
+    <style>
+        html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+        #layout { width: 100%; height: 100%; }
+        #layout .layout-panel-north { border: none; overflow: hidden; }
+        #layout .layout-panel-center { border: none; }
+        #layout .layout-panel-south { border: none; overflow: hidden; }
+    </style>
+</head>
+<body>
+    <div id="layout" class="easyui-layout">
+        <div region="north" style="height:60px; overflow:hidden;">
+            <iframe id="menuFrame" src="menu.html" width="100%" height="60" frameborder="0" scrolling="no"></iframe>
+        </div>
+        <div region="center" style="overflow:auto;">
+            <iframe id="workspaceFrame" name="workspace" src="welcome.html" width="100%" height="100%" frameborder="0" scrolling="auto"></iframe>
+        </div>
+        <div region="south" style="height:50px; overflow:hidden;">
+            <iframe id="toolsFrame" src="tools.html" width="100%" height="50" frameborder="0" scrolling="no"></iframe>
+        </div>
+    </div>
+
+    <!-- 切换用户弹窗 -->
+    <div id="userSelectDialog" class="easyui-dialog" title="选择当前玩家" style="width:500px;height:380px;padding:10px" closed="true" buttons="#userSelectBtns" modal="true"
+         data-options="onOpen:function(){ loadUserGrid(); }">
+        <table id="userSelectGrid"></table>
+    </div>
+    <div id="userSelectBtns">
+        <a href="javascript:void(0)" class="easyui-linkbutton" iconCls="icon-ok" onclick="confirmSelectUser()">确认选择</a>
+        <a href="javascript:void(0)" class="easyui-linkbutton" iconCls="icon-cancel" onclick="javascript:$('#userSelectDialog').dialog('close')">取消</a>
+    </div>
+
+    <script>
+        var userGridInited = false;
+
+        function loadUserGrid() {
+            if (userGridInited) {
+                $('#userSelectGrid').datagrid('reload');
+            } else {
+                $('#userSelectGrid').datagrid({
+                    url: '/player/list',
+                    method: 'POST',
+                    pagination: true,
+                    pageSize: 8,
+                    pageList: [5, 8, 10],
+                    rownumbers: true,
+                    singleSelect: true,
+                    fit: true,
+                    fitColumns: true,
+                    idField: 'id',
+                    loadMsg: '正在加载玩家列表...',
+                    columns: [[
+                        {field:'id', title:'ID', width:40, align:'center'},
+                        {field:'headImg', title:'头像', width:55, align:'center',
+                            formatter: function(v){
+                                return '<img src="/images/headImages/' + (v || 'none.png') + '" height="34px" style="border-radius:5px;">';
+                            }
+                        },
+                        {field:'nickname', title:'昵称', width:120, align:'center'},
+                        {field:'gold', title:'金币', width:60, align:'center',
+                            styler: function(){ return 'color:#e6a817;'; }
+                        },
+                        {field:'score', title:'积分', width:60, align:'center',
+                            styler: function(){ return 'color:#e53935;'; }
+                        }
+                    ]]
+                });
+                userGridInited = true;
+            }
+        }
+
+        function showUserSelect() {
+            $('#userSelectDialog').dialog('open').dialog('center');
+        }
+
+        function confirmSelectUser() {
+            var row = $('#userSelectGrid').datagrid('getSelected');
+            if (!row) {
+                $.messager.alert('提示', '请先选择一位玩家');
+                return;
+            }
+            $.ajax({
+                type: 'POST',
+                url: '/farm/setCurUser',
+                contentType: 'application/json',
+                data: JSON.stringify(row),
+                dataType: 'json',
+                success: function(res) {
+                    if (res.code == 0) {
+                        $('#userSelectDialog').dialog('close');
+                        updateMenuPlayer(res.data || row);
+                        // 通知工作区页面刷新
+                        notifyWorkspacePlayerChanged(res.data || row);
+                        $.messager.show({ title: '消息', msg: res.msg });
+                    } else {
+                        $.messager.alert('错误', res.msg);
+                    }
+                },
+                error: function() {
+                    $.messager.alert('错误', '网络请求失败');
+                }
+            });
+        }
+
+        function notifyWorkspacePlayerChanged(p) {
+            try {
+                var ws = $('#workspaceFrame')[0].contentWindow;
+                if (ws && ws.refreshShop) {
+                    ws.refreshShop();
+                }
+                // 也尝试通过 postMessage 通知
+                if (ws) {
+                    ws.postMessage({ type: 'playerChanged', player: p }, '*');
+                }
+            } catch(e) {}
+        }
+
+        function updateMenuPlayer(p) {
+            try {
+                var menuWin = $('#menuFrame')[0].contentWindow;
+                if (menuWin && menuWin.setCurUser) {
+                    menuWin.setCurUser(p);
+                }
+            } catch(e) {}
+        }
+
+        $(function(){
+            // 恢复上次session中的玩家
+            $('#menuFrame').on('load', function(){
+                $.ajax({
+                    type: 'GET',
+                    url: '/farm/getCurUser',
+                    dataType: 'json',
+                    success: function(p) {
+                        if (p && p.id) updateMenuPlayer(p);
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

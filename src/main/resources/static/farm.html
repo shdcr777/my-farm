@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>我的农田 - 我的农场</title>
+    <link rel="stylesheet" type="text/css" href="/client/easyui/themes/green/easyui.css">
+    <link rel="stylesheet" type="text/css" href="/client/easyui/themes/icon.css">
+    <link rel="stylesheet" type="text/css" href="/client/easyui/themes/color.css">
+    <link rel="stylesheet" type="text/css" href="/client/farm/farm.css">
+    <script type="text/javascript" src="/client/easyui/jquery.min.js"></script>
+    <script type="text/javascript" src="/client/easyui/jquery.easyui.min.js"></script>
+    <script type="text/javascript" src="/client/easyui/locale/easyui-lang-zh_CN.js"></script>
+    <script type="text/javascript" src="/client/farm/helper.js"></script>
+    <style>
+        body { margin: 0; background: #5a8f3c; font-family: "Microsoft YaHei"; }
+        .farmTop {
+            height: 50px;
+            background: linear-gradient(180deg, #4a7a2e 0%, #3d6625 100%);
+            display: flex; align-items: center; gap: 16px; padding: 0 16px;
+            border-bottom: 2px solid #2d4a1a;
+        }
+        .farmTop a { color: #fff; text-decoration: none; }
+        .farmTop .topInfo {
+            display: flex; align-items: center; gap: 20px; margin-left: 16px;
+        }
+        .farmTop .topInfo span { color: #fff; font-size: 13px; font-weight: bold; }
+        .farmTop .topInfo img { width: 18px; height: 18px; vertical-align: middle; margin-right: 4px; }
+
+        .farmMain { display: flex; justify-content: center; padding: 20px 0; }
+        .landsWrapper { position: relative; width: 750px; height: 480px; margin: 0 auto; }
+
+        .landPlot {
+            position: absolute; cursor: pointer;
+            background-size: 100% 100%; background-repeat: no-repeat;
+            transition: filter 0.12s;
+        }
+        .landPlot:hover { filter: brightness(1.2); }
+        .landPlot.L1 { background-image: url('/images/land.png'); }
+        .landPlot.L2 { background-image: url('/images/landBlack.png'); }
+        .landPlot.L3 { background-image: url('/images/landRed.png'); }
+        .landPlot.L4 { background-image: url('/images/landGold.png'); }
+
+        .wormFlag {
+            position: absolute; top: 4px; right: 4px;
+            width: 22px; height: 22px;
+            background: url('/images/worm.png') center/cover no-repeat;
+            pointer-events: none; z-index: 5;
+            animation: wiggle 0.35s infinite alternate;
+        }
+        @keyframes wiggle { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+
+        .seasonFlag {
+            position: absolute; top: 2px; left: 4px;
+            background: rgba(0,0,0,0.55); color: #ffdd44;
+            font-size: 10px; padding: 1px 5px; border-radius: 6px;
+            pointer-events: none; z-index: 5;
+        }
+
+        .actionBar {
+            text-align: center; padding: 8px;
+            background: rgba(0,0,0,0.22);
+            display: flex; justify-content: center; gap: 12px; align-items: center;
+        }
+        .abtn {
+            padding: 6px 14px; border-radius: 6px; border: none;
+            font-size: 12px; font-weight: bold; cursor: pointer; color: #fff;
+        }
+        .abtn.active { box-shadow: 0 0 8px rgba(255,255,255,0.6); transform: scale(1.05); }
+        .abtn.plant { background: #4caf50; }
+        .abtn.worm { background: #f44336; }
+        .abtn.harvest { background: #ff9800; }
+        .abtn.clean { background: #795548; }
+
+        .seedItem {
+            display: inline-block; width: 80px; padding: 8px;
+            text-align: center; cursor: pointer; border-radius: 8px;
+            margin: 4px; border: 2px solid transparent;
+            background: #fff; transition: all 0.1s; vertical-align: top;
+        }
+        .seedItem:hover { border-color: #4caf50; background: #e8f5e9; }
+        .seedItem img { width: 48px; height: 48px; object-fit: contain; display: block; margin: 0 auto 2px; }
+        .seedItem .sn { font-size: 11px; color: #333; }
+        .seedItem .sq { font-size: 10px; color: #4caf50; font-weight: bold; }
+        .seedItem .sl { font-size: 10px; color: #8d6e63; margin-top: 2px; }
+    </style>
+</head>
+<body class="easyui-layout">
+<div region="north" class="farmTop">
+    <a href="#" class="easyui-linkbutton" iconCls="icon-reload" plain="true" onclick="refreshFarm()" style="color:#fff;">刷新</a>
+    <div class="topInfo">
+        <span><img src="/images/exp.png">经验: <b id="infoExp">0</b></span>
+        <span><img src="/images/gold.png">金币: <b id="infoGold">0</b></span>
+        <span><img src="/images/score.png">积分: <b id="infoScore">0</b></span>
+    </div>
+</div>
+<div region="center" style="overflow:auto;">
+    <div class="farmMain">
+        <div class="landsWrapper" id="landsWrapper"></div>
+    </div>
+</div>
+<div region="south" class="actionBar">
+    <button class="abtn plant active" id="abtnPlant" onclick="setAction('plant')">播种</button>
+    <button class="abtn worm" id="abtnWorm" onclick="setAction('worm')">除虫</button>
+    <button class="abtn harvest" id="abtnHarvest" onclick="setAction('harvest')">收获</button>
+    <button class="abtn clean" id="abtnClean" onclick="setAction('clean')">除枯草</button>
+    <span id="hint" style="color:#fff;font-size:12px;margin-left:8px;">点击空地播种</span>
+</div>
+
+<div id="seedDlg" class="easyui-dialog" title="选择要播种的种子" style="width:420px;padding:10px" closed="true" modal="true">
+    <div id="seedDlgContent"></div>
+</div>
+
+<script type="text/javascript">
+    var curPlayer = null, farmLands = [], curAction = 'plant', targetIdx = 0, matureMap = {}, stagePosMap = {};
+
+    // 操作光标
+    var cursors = {
+        plant: "url('/images/actionPlant.cur'), pointer",
+        worm: "url('/images/actionCleanWorm.cur'), pointer",
+        harvest: "url('/images/actionHarvest.cur'), pointer",
+        clean: "url('/images/actionCleanLand.cur'), pointer"
+    };
+    function playSnd(src) { try { new Audio(src).play(); } catch(e) {} }
+
+    // 四排，每排一种土地类型，各5块
+    var W=130, H=70, GAP=20;
+    var layout = [];
+    for (var t=0; t<4; t++) {
+        var lt = 4-t;  // 4=黄,3=黑,2=红,1=金
+        for (var j=0; j<5; j++) {
+            layout.push([t*5+j+1, lt, j*(W+GAP), t*(H+GAP+25)]);
+        }
+    }
+
+    var clsMap = {4:'L1', 3:'L2', 2:'L3', 1:'L4'};
+
+    $(function(){
+        loadPlayer(function(){
+            loadMature(function(){
+                loadStagePos(function(){ refreshFarm(); });
+            });
+        });
+        setInterval(refreshFarm, 15000);
+    });
+    function loadStagePos(cb) {
+        $.ajax({ type:'GET', url:'/game/stagePositions', dataType:'json',
+            success: function(list) {
+                stagePosMap = {};
+                $.each(list||[], function(i,s){
+                    stagePosMap[s.seedId+'_'+s.stage] = s;
+                });
+                if (cb) cb();
+            },
+            error: function(){ if (cb) cb(); }
+        });
+    }
+
+    function loadPlayer(cb) {
+        $.ajax({ type:'GET', url:'/farm/getCurUser', dataType:'json',
+            success: function(p){ curPlayer = (p&&p.id) ? p : null; updateTop(); if(cb)cb(); },
+            error: function(){ if(cb)cb(); }
+        });
+    }
+    function loadMature(cb) {
+        $.ajax({ type:'GET', url:'/shop/matureStages', dataType:'json',
+            success: function(m){ matureMap = m||{}; if(cb)cb(); },
+            error: function(){ if(cb)cb(); }
+        });
+    }
+    function updateTop() {
+        if (!curPlayer) return;
+        $('#infoExp').text(curPlayer.exp||0);
+        $('#infoGold').text(curPlayer.gold||0);
+        $('#infoScore').text(curPlayer.score||0);
+    }
+
+    function setAction(a) {
+        curAction = a; $('.abtn').removeClass('active');
+        $('#abtn'+a.charAt(0).toUpperCase()+a.slice(1)).addClass('active');
+        var h = {plant:'点击空地播种', worm:'点击有虫土地除虫', harvest:'点击成熟作物收获', clean:'点击枯草清除'};
+        $('#hint').text(h[a]||'');
+        $('.landPlot').css('cursor', cursors[a] || 'pointer');
+    }
+
+    function refreshFarm() {
+        if (!curPlayer) return;
+        $.ajax({ type:'GET', url:'/game/lands', dataType:'json',
+            success: function(lands){ farmLands = lands||[]; renderLands(); }
+        });
+    }
+
+    function renderLands() {
+        var wrap = $('#landsWrapper'); wrap.empty();
+        var map = {};
+        $.each(farmLands, function(i,l){ map[l.landIndex]=l; });
+        $.each(layout, function(i,p){
+            var idx=p[0], lt=p[1], lf=p[2], tp=p[3];
+            var land = map[idx] || {landIndex:idx, landType:lt, statusId:0, hasWorm:false, currentSeason:1};
+            land.landType = lt;
+            var div = buildPlot(land).css({left:lf+'px', top:tp+'px', width:W+'px', height:H+'px'});
+            wrap.append(div);
+        });
+        updateTop();
+        try { $('#menuFrame', parent.document)[0].contentWindow.setCurUser(curPlayer); } catch(e) {}
+    }
+
+    function buildPlot(land) {
+        var cls = clsMap[land.landType]||'L1';
+        var div = $("<div>").addClass("landPlot "+cls).attr("data-idx", land.landIndex);
+        if (land.seedId && land.statusId && land.statusId>0) {
+            var src = getImg(land);
+            var pos = stagePosMap[land.seedId+'_'+land.currentStage] || {};
+            var iw = pos.width || 60;
+            var ih = pos.height || 65;
+            var lf = (W - iw) / 2;
+            var tp = H - ih + 5;
+            div.append($("<img>").attr("src", src)
+                .attr("onerror", "this.style.display='none'")
+                .css({position:'absolute', pointerEvents:'none',
+                    left:lf+'px', top:tp+'px',
+                    width:iw+'px', height:ih+'px', objectFit:'contain'}));
+            if (land.currentSeason>1)
+                div.append($("<span>").addClass("seasonFlag").text("第"+land.currentSeason+"季"));
+            if (land.hasWorm)
+                div.append($("<div>").addClass("wormFlag"));
+        }
+        div.on('click', function(){ onClick(land.landIndex); });
+        return div;
+    }
+
+    function getImg(land) {
+        if (!land.seedId) return '/images/crops/basic/0.png';
+        if (land.statusId==4) return '/images/crops/basic/9.png';
+        if (land.statusId==1) return '/images/crops/basic/0.png';
+        if (land.statusId==3) { var s = matureMap[land.seedId]; if (s) return '/images/crops/'+land.seedId+'/'+s+'.png'; }
+        return '/images/crops/'+land.seedId+'/'+land.currentStage+'.png';
+    }
+
+    function onClick(idx) {
+        if (!curPlayer) { $.messager.alert('提示','请先切换玩家'); return; }
+        var land = null;
+        $.each(farmLands, function(i,l){ if(l.landIndex==idx){ land=l; return false; } });
+        if (curAction=='plant') {
+            if (land&&land.seedId) { $.messager.show({title:'提示',msg:'该土地已种植'}); return; }
+            targetIdx = idx; openSeed();
+        } else if (curAction=='worm') {
+            if (!land||!land.hasWorm) { $.messager.show({title:'提示',msg:'该土地没有虫害'}); return; }
+            act('killWorm', idx);
+        } else if (curAction=='harvest') {
+            if (!land||land.statusId!=3) { $.messager.show({title:'提示',msg:'作物尚未成熟'}); return; }
+            $.messager.confirm('收获确认','确定收获吗？',function(r){ if(r) act('harvest',idx); });
+        } else if (curAction=='clean') {
+            if (!land||land.statusId!=4) { $.messager.show({title:'提示',msg:'没有枯草可清除'}); return; }
+            act('cleanLand', idx);
+        }
+    }
+
+    var sndMap = {plant:'/sounds/plant.mp3', killWorm:'/sounds/killWorm.mp3', harvest:'/sounds/harvest.mp3', cleanLand:'/sounds/cleanLand.mp3'};
+    function act(action, idx) {
+        $.ajax({ type:'POST', url:'/game/'+action, data:{landIndex:idx}, dataType:'json',
+            success:function(res){
+                if (res.code==0) {
+                    playSnd(sndMap[action]||'');
+                    $.messager.show({title:'消息',msg:res.msg}); refreshFarm();
+                } else {
+                    playSnd('/sounds/negtive.mp3');
+                    $.messager.alert('失败',res.msg);
+                }
+            }
+        });
+    }
+
+    function openSeed() {
+        $.ajax({ type:'GET', url:'/shop/bag', dataType:'json',
+            success:function(bag){
+                var c = $('#seedDlgContent'); c.empty();
+                if (!bag||bag.length==0) {
+                    c.append($("<div>").text('收纳袋为空，请先去商店购买种子').css({color:'#999',padding:'20px',textAlign:'center'}));
+                } else {
+                    $.each(bag, function(i,item){
+                        var si = $("<div>").addClass("seedItem").attr("onclick","doPlant("+item.seedId+")");
+                        var src = matureMap[item.seedId] ? '/images/crops/'+item.seedId+'/'+matureMap[item.seedId]+'.png' : '/images/crops/'+item.seedId+'/1.png';
+                        si.append($("<img>").attr("src",src).attr("onerror","this.src='/images/crops/basic/0.png'"));
+                        si.append($("<div>").addClass("sn").text(item.seedName||'种子'));
+                        si.append($("<div>").addClass("sq").text('×'+item.quantity));
+                        var landName = item.landRequireName || '黄土地';
+                        si.append($("<div>").addClass("sl").text('需' + landName));
+                        c.append(si);
+                    });
+                }
+                $('#seedDlg').dialog('open').dialog('center');
+            }
+        });
+    }
+    function doPlant(sid) {
+        $.ajax({ type:'POST', url:'/game/plant', data:{landIndex:targetIdx, seedId:sid}, dataType:'json',
+            success:function(res){
+                $('#seedDlg').dialog('close');
+                if (res.code==0) { playSnd('/sounds/plant.mp3'); $.messager.show({title:'消息',msg:res.msg}); refreshFarm(); }
+                else { playSnd('/sounds/negtive.mp3'); $.messager.alert('失败',res.msg); }
+            }
+        });
+    }
+</script>
+</body>
+</html>

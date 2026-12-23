@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>种子仓库 - 我的农场</title>
+    <link rel="stylesheet" type="text/css" href="/client/easyui/themes/green/easyui.css">
+    <link rel="stylesheet" type="text/css" href="/client/easyui/themes/icon.css">
+    <link rel="stylesheet" type="text/css" href="/client/easyui/themes/color.css">
+    <link rel="stylesheet" type="text/css" href="/client/farm/farm.css">
+    <script type="text/javascript" src="/client/easyui/jquery.min.js"></script>
+    <script type="text/javascript" src="/client/easyui/jquery.easyui.min.js"></script>
+    <script type="text/javascript" src="/client/easyui/plugins/jquery.edatagrid.js"></script>
+    <script type="text/javascript" src="/client/easyui/locale/easyui-lang-zh_CN.js"></script>
+    <script type="text/javascript" src="/client/farm/helper.js"></script>
+    <style>
+        body { margin: 0; background: #efeae2; font-family: "Microsoft YaHei"; }
+        .pageTitle {
+            font-size: 17px; font-weight: bold; color: #4e342e;
+            padding: 9px 16px;
+            background: linear-gradient(180deg, #fff8e1 0%, #ffe0b2 100%);
+            border-bottom: 2px solid #ff9800;
+        }
+        .toolbarPanel {
+            padding: 6px 12px;
+            background: linear-gradient(180deg, #fff3e0 0%, #ffe0b2 100%);
+            border-bottom: 1px solid #ffcc80;
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        }
+        .toolbarPanel .label { font-weight: bold; color: #e65100; font-size: 13px; }
+
+        .datagrid-view .datagrid-body { text-align: center; }
+
+        /* 每张卡片 */
+        .cardOuterWrap {
+            display: inline-block;
+            vertical-align: top;
+            margin: 10px 12px;
+        }
+        .seedFrameWrap {
+            position: relative;
+            width: 200px;
+            height: 340px;
+        }
+        .seedFrameWrap .frameBg {
+            position: absolute; width: 100%; height: 100%;
+            background: url('/images/seedStorageFrame.png') no-repeat center center;
+            background-size: 100% 100%;
+            pointer-events: none; z-index: 1;
+        }
+        .seedFrameWrap .frameContent {
+            position: relative; z-index: 2;
+            width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        /* 提示文字 */
+        .frameTip {
+            margin-top: 12px;
+            width: 168px;
+            height: 98px;
+            overflow: hidden;
+            font-size: 11px;
+            color: #fff;
+            line-height: 1.6;
+            text-align: left;
+            padding: 4px 6px;
+            background: rgba(0,0,0,0.35);
+            border-radius: 4px;
+        }
+        .frameTip .tipLabel { color: #ffcc80; font-weight: bold; }
+        /* 土地需求提示 */
+        .landRequireTag {
+            margin-top: 4px;
+            padding: 2px 10px;
+            font-size: 11px; font-weight: bold;
+            color: #fff;
+            border-radius: 10px;
+            background: rgba(139, 90, 43, 0.75);
+            white-space: nowrap;
+        }
+        .landRequireTag.land-gold { background: rgba(212, 175, 55, 0.85); }
+        .landRequireTag.land-red { background: rgba(198, 40, 40, 0.8); }
+        .landRequireTag.land-black { background: rgba(66, 66, 66, 0.8); }
+        .landRequireTag.land-yellow { background: rgba(196, 155, 58, 0.8); }
+        /* 图片区 */
+        .frameImg {
+            width: 100px; height: 100px;
+            display: flex; align-items: center; justify-content: center;
+            margin-top: 6px;
+        }
+        .frameImg img { max-width: 90px; max-height: 95px; object-fit: contain; }
+        /* 购买按钮 */
+        .frameBuyBtn {
+            position: absolute;
+            bottom: 16px; left: 50%;
+            transform: translateX(-50%);
+            display: inline-block;
+            width: 96px; height: 30px;
+            line-height: 30px; text-align: center;
+            color: #fff;
+            font-family: "Microsoft YaHei";
+            font-size: 13px; font-weight: bold;
+            background: linear-gradient(180deg, #66bb6a 0%, #388e3c 100%);
+            border: 2px solid #2e7d32;
+            border-radius: 15px;
+            cursor: pointer;
+            z-index: 3;
+            text-decoration: none;
+            transition: all 0.15s;
+        }
+        .frameBuyBtn:hover {
+            background: linear-gradient(180deg, #81c784 0%, #43a047 100%);
+            border-color: #1b5e20;
+        }
+
+        .hoverDetailBox {
+            display: none;
+            position: absolute;
+            top: 5px; left: 50%;
+            transform: translateX(-50%);
+            width: 175px;
+            background: #fffef5;
+            border: 2px solid #c8a96e;
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-size: 11px;
+            color: #333;
+            line-height: 1.7;
+            box-shadow: 3px 3px 10px rgba(0,0,0,0.3);
+            z-index: 20;
+            pointer-events: none;
+        }
+        .cardOuterWrap:hover .hoverDetailBox {
+            display: block;
+        }
+        .hoverDetailBox .hdName { font-size: 13px; font-weight: bold; color: #c0392b; margin-bottom: 2px; border-bottom:1px solid #eee; padding-bottom:2px; }
+
+        /* 收纳袋弹窗 */
+        .bagWindowWrap {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 10px 0;
+        }
+        .bagCard {
+            width: 210px; min-height: 280px; position: relative;
+            background: #fff; border-radius: 10px; text-align: center; padding: 16px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.12); border: 2px solid #e0e0e0;
+        }
+        .bagCard .bFrameImg { width: 100px; height: 100px; margin: 0 auto 8px; display: flex; align-items: center; justify-content: center; }
+        .bagCard .bFrameImg img { max-width: 90px; max-height: 95px; object-fit: contain; }
+        .bagCard .bName { font-size: 15px; font-weight: bold; color: #333; margin-bottom: 4px; }
+        .bagCard .bInfo { font-size: 11px; color: #888; margin-bottom: 8px; line-height: 1.5; }
+        .bagCard .bQty {
+            display: inline-block; padding: 4px 16px;
+            background: #4caf50; color: #fff;
+            border-radius: 14px; font-size: 14px; font-weight: bold;
+        }
+        .bagCard .bTip { margin-top: 8px; font-size: 10px; color: #aaa; max-height: 30px; overflow: hidden; }
+        .bagEmpty { text-align: center; color: #999; padding: 50px 20px; font-size: 14px; }
+
+        .arrowImgBtn {
+            width: 40px; height: 40px; cursor: pointer; border: none; background: none;
+            flex-shrink: 0; transition: opacity 0.2s;
+        }
+        .arrowImgBtn img { width: 100%; height: 100%; }
+        .arrowImgBtn:disabled { opacity: 0.35; cursor: not-allowed; }
+        .bagIndexText { font-size: 13px; color: #888; margin: 0 4px; }
+
+        .buyDialogContent { text-align: center; padding: 10px; }
+        .buyDialogContent .bdIcon { font-size: 32px; margin-bottom: 8px; }
+        .buyDialogContent .bdMsg { font-size: 15px; color: #333; }
+    </style>
+</head>
+<body class="easyui-layout">
+<div region="north" class="pageTitle">种子仓库</div>
+<div region="center" style="padding:0; overflow:hidden;">
+    <table id="shopGrid"></table>
+</div>
+
+<div id="shopToolbar" class="toolbarPanel">
+    <span class="label">搜索:</span>
+    <input id="searchName" class="easyui-textbox" style="width:140px" placeholder="种子名称">
+    <a href="#" class="easyui-linkbutton" iconCls="icon-search" onclick="doSearch()">搜索</a>
+    <span style="flex:1;"></span>
+    <a href="#" class="easyui-linkbutton" iconCls="icon-tip" onclick="openBagWindow()">我的收纳袋</a>
+    <a href="#" class="easyui-linkbutton" iconCls="icon-reload" onclick="refreshPage()">刷新</a>
+    <span class="label" id="playerGoldLabel" style="margin-left:8px;">金币: --</span>
+</div>
+
+<!-- 种子收纳袋弹窗 -->
+<div id="bagWindow" class="easyui-window" title="我的种子收纳袋" data-options="modal:true,closed:true,iconCls:'icon-tip'" style="width:500px;height:400px;padding:10px;">
+    <div class="bagWindowWrap">
+        <button class="arrowImgBtn" id="bagPrev" onclick="bagPrev()" title="上一个">
+            <img src="/images/pre100_150.png" alt="上一个">
+        </button>
+        <div id="bagCardContent"></div>
+        <button class="arrowImgBtn" id="bagNext" onclick="bagNext()" title="下一个">
+            <img src="/images/next100_150.png" alt="下一个">
+        </button>
+    </div>
+    <div style="text-align:center;margin-top:4px;">
+        <span class="bagIndexText" id="bagIndexText">0 / 0</span>
+    </div>
+</div>
+
+<!-- 购买确认弹窗 -->
+<div id="buyConfirmDialog" class="easyui-dialog" title="种子购买" style="width:340px;padding:20px" closed="true" buttons="#buyDialogBtns" modal="true">
+    <div class="buyDialogContent">
+        <div class="bdIcon">❓</div>
+        <div class="bdMsg" id="buyConfirmMsg">确认购买 XXX 的种子么？</div>
+    </div>
+</div>
+<div id="buyDialogBtns">
+    <a href="javascript:void(0)" class="easyui-linkbutton" iconCls="icon-ok" onclick="doConfirmBuy()">确定</a>
+    <a href="javascript:void(0)" class="easyui-linkbutton" iconCls="icon-cancel" onclick="javascript:$('#buyConfirmDialog').dialog('close')">取消</a>
+</div>
+
+<script type="text/javascript">
+    var shopGrid;
+    var currentPlayer = null;
+    var bagList = [];
+    var bagIndex = 0;
+    var allSeedsMap = {};
+    var dictSeedType = [];
+    var dictLandRequire = [];
+    var matureStageMap = {};  // seedId → 成熟阶段 stageNumber
+    var buyTargetSeedId = 0;
+
+    $(function(){
+        loadDicts(function(){
+            loadMatureStages(function(){
+                loadAllSeeds(function(){
+                    loadCurrentPlayer(function(){
+                        initShopGrid();
+                    });
+                });
+            });
+        });
+    });
+
+    function loadDicts(cb) {
+        var loaded = 0;
+        function check() { loaded++; if (loaded === 2 && cb) cb(); }
+        $.ajax({ type:'GET', url:'/dict/seedType', dataType:'json',
+            success:function(d){ dictSeedType = d; check(); } });
+        $.ajax({ type:'GET', url:'/dict/landRequire', dataType:'json',
+            success:function(d){ dictLandRequire = d; check(); } });
+    }
+    function getDictName(list, id) {
+        if (!id) return '';
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].id == id) return list[i].name;
+        }
+        return '';
+    }
+
+    // 加载成熟阶段映射
+    function loadMatureStages(cb) {
+        $.ajax({ type:'GET', url:'/shop/matureStages', dataType:'json',
+            success: function(map) { matureStageMap = map || {}; if (cb) cb(); },
+            error: function() { if (cb) cb(); }
+        });
+    }
+
+    function loadAllSeeds(cb) {
+        $.ajax({ type:'GET', url:'/shop/allSeeds', dataType:'json',
+            success: function(list) {
+                allSeedsMap = {};
+                $.each(list, function(i, s) { allSeedsMap[s.id] = s; });
+                if (cb) cb();
+            },
+            error: function() { if (cb) cb(); }
+        });
+    }
+
+    function loadCurrentPlayer(cb) {
+        $.ajax({ type:'GET', url:'/farm/getCurUser', dataType:'json',
+            success: function(p) {
+                if (p && p.id) { currentPlayer = p; updateGoldDisplay(); }
+                else { currentPlayer = null; $('#playerGoldLabel').text('请先切换玩家'); }
+                if (cb) cb();
+            },
+            error: function() { if (cb) cb(); }
+        });
+    }
+
+    function updateGoldDisplay() {
+        if (currentPlayer) {
+            $('#playerGoldLabel').html('金币: <b style="color:#e65100;">' + (currentPlayer.gold || 0) + '</b>');
+        } else {
+            $('#playerGoldLabel').text('请先切换玩家');
+        }
+    }
+
+    // 获取成熟阶段图片路径
+    function getMatureImgPath(seedId) {
+        var stage = matureStageMap[seedId];
+        if (stage) return '/images/crops/' + seedId + '/' + stage + '.png';
+        // 回退：尝试常见路径
+        return '/images/crops/' + seedId + '/1.png';
+    }
+
+    //  种子仓库
+    function initShopGrid() {
+        shopGrid = $('#shopGrid').datagrid({
+            url: '/shop/list',
+            method: 'POST',
+            toolbar: '#shopToolbar',
+            pagination: true,
+            pageSize: 4,
+            pageList: [4, 8],
+            rownumbers: false,
+            singleSelect: false,
+            remoteSort: true,
+            fit: true,
+            idField: 'id',
+            loadMsg: '正在加载种子...',
+            columns: [[
+                {field:'seedName', title:'种子名称', width:100, align:'center', sortable:true},
+                {field:'seedLevel', title:'种子等级', width:100, align:'center', sortable:true},
+                {field:'typeId', title:'种子类型', width:100, align:'center',
+                    formatter: function(v){ return getDictName(dictSeedType, v); }
+                },
+                {field:'landRequireId', title:'土地需求', width:100, align:'center',
+                    formatter: function(v){ return getDictName(dictLandRequire, v); }
+                }
+            ]],
+            view: cardView,
+            onLoadSuccess: function(data) {
+                updatePaginationText(data);
+            }
+        });
+    }
+
+    function updatePaginationText(data) {
+        var opts = shopGrid.datagrid('getPager').data('pagination').options;
+        var pageNumber = opts.pageNumber || 1;
+        var pageSize = opts.pageSize || 4;
+        var total = data.total || 0;
+        if (total === 0) return;
+        var from = (pageNumber - 1) * pageSize + 1;
+        var to = Math.min(pageNumber * pageSize, total);
+        try {
+            var pager = shopGrid.datagrid('getPager');
+            var infoEl = pager.find('.pagination-info');
+            if (infoEl.length > 0) {
+                infoEl.text('显示 ' + from + ' 到 ' + to + ', 共 ' + total + ' 记录');
+            }
+        } catch(e) {}
+    }
+
+    var cardView = {
+        render: function(target, container, frozen) {
+            var rows = $(target).datagrid('getRows');
+            var html = [];
+            $.each(rows, function(i, row) {
+                html.push(buildCardViewRow(row));
+            });
+            $(container).html(html.join(''));
+            $(container).css('text-align', 'center');
+        }
+    };
+
+    function buildCardViewRow(s) {
+        var outer = $("<div>").addClass("cardOuterWrap").attr("id", "seedCard_" + s.id);
+        var frameWrap = $("<div>").addClass("seedFrameWrap");
+        var frameBg = $("<div>").addClass("frameBg");
+        var content = $("<div>").addClass("frameContent");
+
+        var tipText = s.tip || (s.seedName + '，' + (s.season||1) + '季作物，' + (s.matureTime||0) + '秒成熟。');
+        var tipDiv = $("<div>").addClass("frameTip");
+        tipDiv.append($("<span>").addClass("tipLabel").text("小贴士："));
+        tipDiv.append($("<span>").text(tipText));
+
+        // 作物图片 — 使用成熟阶段图片
+        var imgDiv = $("<div>").addClass("frameImg");
+        var imgSrc = getMatureImgPath(s.id);
+        var img = $("<img>").attr("src", imgSrc)
+            .attr("onerror", "this.src='/images/crops/basic/0.png';this.onerror=null;");
+        imgDiv.append(img);
+
+        // 土地需求标签
+        var landName = getDictName(dictLandRequire, s.landRequireId) || '黄土地';
+        var landClass = 'land-yellow';
+        if (landName.indexOf('金') >= 0) landClass = 'land-gold';
+        else if (landName.indexOf('红') >= 0) landClass = 'land-red';
+        else if (landName.indexOf('黑') >= 0) landClass = 'land-black';
+        var landTag = $("<div>").addClass("landRequireTag " + landClass).text(landName);
+
+        // 购买按钮
+        var buyBtn = $("<a>").addClass("frameBuyBtn").text("我要购买")
+            .attr("href", "javascript:void(0)")
+            .attr("onclick", "openBuyConfirm(" + s.id + ")");
+
+        content.append(tipDiv, imgDiv, landTag);
+        frameWrap.append(frameBg, content, buyBtn);
+
+        // hover 属性面板
+        var detailBox = $("<div>").addClass("hoverDetailBox");
+        detailBox.append($("<div>").addClass("hdName").text(s.seedName || ''));
+        detailBox.append($("<div>").text('级别：Lv.' + (s.seedLevel || 1)));
+        detailBox.append($("<div>").text('价格：' + (s.price || 0) + ' 金币'));
+        detailBox.append($("<div>").text('类别：' + (getDictName(dictSeedType, s.typeId) || '普通')));
+        detailBox.append($("<div>").text('土地：' + (getDictName(dictLandRequire, s.landRequireId) || '黄土地')));
+        detailBox.append($("<div>").text('可收获季：' + (s.season || 1) + ' 季'));
+        detailBox.append($("<div>").text('成熟时间：' + (s.matureTime || 0) + ' 秒'));
+        detailBox.append($("<div>").text('单季收获：' + (s.output || 0) + ' 个'));
+        detailBox.append($("<div>").text('经验收获：+' + (s.exp || 0)));
+        detailBox.append($("<div>").text('果实单价：' + (s.unitPrice || 0) + ' 金币'));
+        detailBox.append($("<div>").text('积分收获：' + (s.points || 0)));
+        frameWrap.append(detailBox);
+
+        outer.append(frameWrap);
+        return outer.prop("outerHTML");
+    }
+
+    function doSearch() {
+        var nameVal = $('#searchName').textbox('getValue') || '';
+        shopGrid.datagrid('load', { seedName: nameVal });
+    }
+
+    // ============ 购买流程 ============
+    function openBuyConfirm(seedId) {
+        if (!currentPlayer) {
+            $.messager.alert('提示', '请先在顶部菜单切换选择一个玩家！');
+            return;
+        }
+        var seed = allSeedsMap[seedId];
+        if (!seed) { $.messager.alert('错误', '种子信息未找到'); return; }
+        buyTargetSeedId = seedId;
+        $('#buyConfirmMsg').text('确认购买 ' + seed.seedName + ' 的种子么？');
+        $('#buyConfirmDialog').dialog('open').dialog('center');
+    }
+
+    function doConfirmBuy() {
+        var seed = allSeedsMap[buyTargetSeedId];
+        if (!seed) { $.messager.alert('错误', '种子信息丢失'); return; }
+        if (!currentPlayer) { $.messager.alert('提示', '请先切换玩家'); return; }
+        if (currentPlayer.gold < seed.price) {
+            $.messager.alert('金币不足',
+                '需要 ' + seed.price + ' 金币，当前只有 ' + currentPlayer.gold + ' 金币');
+            return;
+        }
+        $.ajax({
+            type: 'POST', url: '/shop/buy',
+            contentType: 'application/json',
+            data: JSON.stringify({ seedId: buyTargetSeedId, quantity: 1 }),
+            dataType: 'json',
+            success: function(res) {
+                if (res.code == 0) {
+                    $('#buyConfirmDialog').dialog('close');
+                    currentPlayer = res.data;
+                    updateGoldDisplay();
+                    try {
+                        $('#menuFrame', parent.document)[0].contentWindow.setCurUser(currentPlayer);
+                    } catch(e) {}
+                    $.messager.show({ title: '消息', msg: res.msg });
+                } else {
+                    $.messager.alert('购买失败', res.msg);
+                }
+            },
+            error: function() { $.messager.alert('错误', '网络请求失败'); }
+        });
+    }
+
+    // ============ 种子收纳袋 ============
+    function openBagWindow() {
+        if (!currentPlayer) { $.messager.alert('提示', '请先切换玩家'); return; }
+        $.ajax({
+            type: 'GET', url: '/shop/bag', dataType: 'json',
+            success: function(list) {
+                bagList = list || [];
+                bagIndex = 0;
+                $('#bagWindow').window('open').window('center');
+                renderBagCard();
+            },
+            error: function() { $.messager.alert('错误', '加载收纳袋失败'); }
+        });
+    }
+
+    function buildBagCard(item) {
+        var card = $("<div>").addClass("bagCard");
+        var imgDiv = $("<div>").addClass("bFrameImg");
+        var imgSrc = getMatureImgPath(item.seedId);
+        var img = $("<img>").attr("src", imgSrc)
+            .attr("onerror", "this.src='/images/crops/basic/0.png';this.onerror=null;");
+        imgDiv.append(img);
+        var name = $("<div>").addClass("bName").text(item.seedName || ('种子#' + item.seedId));
+        var infoText = (item.season || 1) + '季作物 · ' + (item.matureTime || 0) + '秒成熟';
+        if (item.output) infoText += ' · 产量' + item.output;
+        var info = $("<div>").addClass("bInfo").text(infoText);
+        var qty = $("<div>").addClass("bQty").text("拥有: " + item.quantity + " 个");
+        var tip = $("<div>").addClass("bTip").text(item.tip || '');
+        card.append(imgDiv, name, info, qty, tip);
+        return card.prop("outerHTML");
+    }
+
+    function renderBagCard() {
+        var container = $('#bagCardContent');
+        container.empty();
+        if (bagList.length === 0) {
+            container.append($("<div>").addClass("bagEmpty").text("收纳袋空空如也，快去商店购买种子吧！"));
+        } else {
+            container.html(buildBagCard(bagList[bagIndex]));
+        }
+        $('#bagIndexText').text(bagList.length > 0 ? (bagIndex + 1) + ' / ' + bagList.length : '0 / 0');
+        $('#bagPrev').prop('disabled', bagIndex <= 0);
+        $('#bagNext').prop('disabled', bagIndex >= bagList.length - 1);
+    }
+
+    function bagPrev() { if (bagIndex > 0) { bagIndex--; renderBagCard(); } }
+    function bagNext() { if (bagIndex < bagList.length - 1) { bagIndex++; renderBagCard(); } }
+
+    // ============ 刷新 ============
+    window.refreshShop = function() {
+        loadAllSeeds(function() {
+            loadCurrentPlayer(function() { shopGrid.datagrid('reload'); });
+        });
+    };
+    function refreshPage() {
+        loadCurrentPlayer(function() { shopGrid.datagrid('reload'); });
+        $.messager.show({ title: '消息', msg: '页面已刷新' });
+    }
+    $(window).on('message', function(e) {
+        var data = e.originalEvent.data;
+        if (data && data.type === 'playerChanged') {
+            loadCurrentPlayer(function() { shopGrid.datagrid('reload'); });
+        }
+    });
+</script>
+</body>
+</html>
